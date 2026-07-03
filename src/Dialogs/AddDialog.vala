@@ -206,15 +206,22 @@ public class Printers.AddDialog : Granite.Dialog {
     }
 
     // Shows the error panel
-    private void show_error (string error) {
-        var alertview = new Granite.Placeholder (_("Impossible to list all available printers")) {
+    private void show_error (string? error) {
+        var description = _("No printer was added. Make sure the printer is turned on and connected to this computer or the same network, then try again.");
+        if (error != null && error.strip () != "") {
+            description = "%s\n\n%s".printf (description, _("Details: %s").printf (error));
+        }
+
+        var alertview = new Granite.Placeholder (_("Could Not Search for Printers")) {
             icon = new ThemedIcon ("dialog-error"),
-            description = error,
+            description = description,
             vexpand = true
         };
         alertview.add_css_class ("dialog-content-area");
 
         var cancel_button = new Gtk.Button.with_label (_("Cancel"));
+        var retry_button = new Gtk.Button.with_label (_("Try Again"));
+        retry_button.add_css_class (Granite.STYLE_CLASS_SUGGESTED_ACTION);
 
         var button_box = new Gtk.Box (HORIZONTAL, 0) {
             halign = END,
@@ -222,6 +229,7 @@ public class Printers.AddDialog : Granite.Dialog {
         };
         button_box.add_css_class ("dialog-action-area");
         button_box.append (cancel_button);
+        button_box.append (retry_button);
 
         var error_box = new Gtk.Box (VERTICAL, 0);
         error_box.append (alertview);
@@ -233,6 +241,12 @@ public class Printers.AddDialog : Granite.Dialog {
 
         cancel_button.clicked.connect (() => {
             destroy ();
+        });
+
+        retry_button.clicked.connect (() => {
+            refresh_button.sensitive = false;
+            navigation_view.pop ();
+            search_device.begin ();
         });
     }
 
